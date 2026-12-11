@@ -8,65 +8,59 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10070b;color:#fff;font-family:Georgia,serif}
 #stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 55%,#56202a 0,#1b0b12 55%,#080609 100%)}
 canvas{display:block;width:100%;height:100%}.veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 35%,#050306bb 100%)}
-header{position:fixed;top:24px;left:0;right:0;text-align:center;pointer-events:none}
-.kicker{font:11px system-ui;letter-spacing:.35em;color:#e7bd91;text-transform:uppercase}
+header{position:fixed;top:24px;left:0;right:0;text-align:center;pointer-events:none}.kicker{font:11px system-ui;letter-spacing:.35em;color:#e7bd91;text-transform:uppercase}
 h1{font-size:clamp(25px,5vw,48px);font-weight:400;margin:10px 12px;color:#ffe4c1;text-shadow:0 0 28px #ffb36b55}
-#status{position:fixed;bottom:28px;left:0;right:0;text-align:center;font:12px system-ui;letter-spacing:.18em;color:#f3d4b2;text-transform:uppercase;padding:0 16px}
+#status{position:fixed;bottom:28px;left:0;right:0;text-align:center;font:12px system-ui;letter-spacing:.12em;color:#f3d4b2;text-transform:uppercase;padding:0 16px}
 #start{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #f2c98e;background:#2a1019dd;color:#ffe5c3;border-radius:40px;padding:16px 26px;font:14px system-ui;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 40px #e14b5544;z-index:5}
 #music{position:fixed;right:16px;top:16px;border:1px solid #e9c18b88;background:#190b11cc;color:#ffe5c3;border-radius:30px;padding:10px 14px;font:12px system-ui;z-index:6}
-small{display:block;color:#d7b99c;margin-top:8px;font:11px system-ui}
+#hint{position:fixed;bottom:8px;left:0;right:0;text-align:center;color:#c6a28a;font:10px system-ui;opacity:.75}
 </style>
 </head>
 <body>
 <div id="stage"></div><div class="veil"></div>
 <header><div class="kicker">Küçük bir sürpriz</div><h1>Sana bir kokina getirdim…</h1></header>
 <button id="start">SÜRPRİZİ BAŞLAT</button><button id="music">♫ Müzik</button>
-<div id="status">Hazırlanıyor…</div>
+<div id="status">Sahne hazırlanıyor…</div><div id="hint">Ses için müzik düğmesine dokunabilirsin.</div>
 <audio id="audio" src="kokina-muzik.mp3" preload="none"></audio>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-const stage=document.querySelector('#stage'), status=document.querySelector('#status');
-const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x160910,.045);
-const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(0,2.1,8.8);camera.lookAt(0,1.1,0);
+const stage=document.querySelector('#stage'),status=document.querySelector('#status');
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x160910,.035);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(0,2.05,9.4);camera.lookAt(0,1.05,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;stage.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffdfc0,0x21101a,2));
-const key=new THREE.SpotLight(0xffd2a0,100,30,Math.PI/5,.6,1);key.position.set(-3,7,5);scene.add(key);
-const rim=new THREE.PointLight(0xb9344c,35,12);rim.position.set(3,2, -2);scene.add(rim);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(8,80),new THREE.MeshStandardMaterial({color:0x190b11,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
+const key=new THREE.SpotLight(0xffd2a0,95,30,Math.PI/5,.6,1);key.position.set(-3,7,5);scene.add(key);
+const rim=new THREE.PointLight(0xb9344c,32,12);rim.position.set(3,2,-2);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(8,80),new THREE.MeshStandardMaterial({color:0x190b11,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.035;scene.add(floor);
 const halo=new THREE.Mesh(new THREE.TorusGeometry(1.65,.012,8,120),new THREE.MeshBasicMaterial({color:0xe7b978,transparent:true,opacity:.5}));halo.position.set(0,1.85,-1.3);scene.add(halo);
-const petals=new THREE.Group();scene.add(petals);
-for(let i=0;i<90;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(.018,6,6),new THREE.MeshBasicMaterial({color:i%3?0xe7bd91:0xc72d46}));m.position.set((Math.random()-.5)*8,Math.random()*5-1,(Math.random()-.5)*5-2);m.userData.v=.15+Math.random()*.35;petals.add(m)}
-const loader=new GLTFLoader();let actor=null,mixer=null,walk=null,idle=null,flower=null,started=false,phase=0,clock=new THREE.Clock(),bones={};
-const MODEL='https://models.vinish.dev/people/business-man.glb';
-function makeFlower(){
- const g=new THREE.Group(), stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.7,8),new THREE.MeshStandardMaterial({color:0x315b37}));stem.rotation.z=-.25;stem.position.y=.32;g.add(stem);
- for(let i=0;i<5;i++){let leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:0x285d39,roughness:.8}));leaf.scale.set(1.6,.45,.5);leaf.position.set(Math.sin(i*1.25)*.1,.18+i*.09,Math.cos(i*1.25)*.06);leaf.rotation.z=i*.6;g.add(leaf)}
- for(let i=0;i<8;i++){let b=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),new THREE.MeshStandardMaterial({color:0xb5092c,roughness:.38,metalness:.08}));b.position.set(Math.sin(i*2.4)*.13,.55+(i%3)*.1,Math.cos(i*2.4)*.1);g.add(b)}
- return g;
-}
-flower=makeFlower();scene.add(flower);flower.visible=false;
-function setClip(name,loop=true){if(!mixer)return;const clip=THREE.AnimationClip.findByName(actor.animations,name);if(!clip)return null;const a=mixer.clipAction(clip);a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);a.clampWhenFinished=!loop;a.fadeIn(.25).play();return a}
-loader.load(MODEL,g=>{
- actor=g;const model=g.scene;model.scale.setScalar(1);model.position.set(0,0,-5.8);model.rotation.y=Math.PI;scene.add(model);
- model.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
- mixer=new THREE.AnimationMixer(model);walk=setClip('Walk');status.textContent='Karakter hazır. Sürprizi başlatabilirsin.';
-},undefined,e=>{status.textContent='3D karakter yüklenemedi. İnternet bağlantısını kontrol et.';console.error(e)});
-document.querySelector('#start').onclick=()=>{if(!actor||started)return;started=true;phase=1;document.querySelector('#start').style.display='none';status.textContent='Sana doğru geliyor…';walk?.reset().play()};
-document.querySelector('#music').onclick=async()=>{const a=document.querySelector('#audio');try{if(a.paused){a.currentTime=9;await a.play()}else a.pause()}catch(e){status.textContent='Müzik için kokina-muzik.mp3 dosyasını ekle.'}};
-function ease(a,b,t){t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)}
+const motes=new THREE.Group();scene.add(motes);for(let i=0;i<75;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.017,6,6),new THREE.MeshBasicMaterial({color:i%3?0xe7bd91:0xc72d46}));p.position.set((Math.random()-.5)*8,Math.random()*5-1,(Math.random()-.5)*5-2);p.userData.v=.12+Math.random()*.28;motes.add(p)}
+const mat=(color,roughness=.7,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const skin=mat(0xc58c69),suit=mat(0x17191f,.48),shirt=mat(0xe8e2d8),tie=mat(0x7e2435,.45),shoe=mat(0x090a0d,.4),hair=mat(0x211914);
+function ball(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
+function limb(parent,a,b,r1,r2,m){const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),14),m);o.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());parent.add(o);return o}
+function makeFlower(){const g=new THREE.Group();limb(g,[0,0,0],[0,.68,0],.025,.018,mat(0x315b37));for(let i=0;i<6;i++){const leaf=ball(g,Math.sin(i*1.05)*.11,.18+i*.065,Math.cos(i*1.05)*.07,.12,.045,.055,mat(0x285d39));leaf.rotation.z=i*.55}for(let i=0;i<10;i++){const berry=ball(g,Math.sin(i*2.4)*.14,.57+(i%4)*.07,Math.cos(i*2.4)*.1,.085,.085,.085,mat(i%4===0?0xd22c43:0xa9082b,.35))}return g}
+const root=new THREE.Group();scene.add(root);root.position.set(0,0,-5.8);
+const body=new THREE.Group();root.add(body);
+ball(body,0,1.28,0,.31,.43,.19,suit);ball(body,0,1.35,.185,.105,.34,.025,shirt);ball(body,0,1.39,.214,.045,.25,.025,tie);
+const neck=ball(body,0,1.72,0,.095,.13,.09,skin);const head=ball(body,0,1.94,0,.19,.25,.17,skin);ball(body,0,2.12,-.015,.195,.105,.18,hair);ball(body,-.19,1.95,0,.045,.07,.06,skin);ball(body,.19,1.95,0,.045,.07,.06,skin);
+ball(body,-.075,1.99,.153,.018,.014,.01,mat(0x201814));ball(body,.075,1.99,.153,.018,.014,.01,mat(0x201814));ball(body,0,1.91,.16,.025,.018,.015,mat(0x9a5b4c));
+const leftArm=new THREE.Group();leftArm.position.set(-.34,1.58,0);body.add(leftArm);limb(leftArm,[0,0,0],[-.08,-.38,0],.105,.08,suit);const leftFore=new THREE.Group();leftFore.position.set(-.08,-.38,0);leftArm.add(leftFore);limb(leftFore,[0,0,0],[.04,-.38,.04],.078,.055,suit);ball(leftFore,.04,-.4,.05,.065,.07,.06,skin);
+const rightArm=new THREE.Group();rightArm.position.set(.34,1.58,0);body.add(rightArm);limb(rightArm,[0,0,0],[.08,-.38,0],.105,.08,suit);const rightFore=new THREE.Group();rightFore.position.set(.08,-.38,0);rightArm.add(rightFore);limb(rightFore,[0,0,0],[.02,-.35,.02],.078,.055,suit);const hand=ball(rightFore,.02,-.37,.03,.07,.07,.065,skin);
+const leftLeg=new THREE.Group();leftLeg.position.set(-.16,.91,0);body.add(leftLeg);limb(leftLeg,[0,0,0],[0,-.48,0],.14,.105,suit);const leftShin=new THREE.Group();leftShin.position.set(0,-.48,0);leftLeg.add(leftShin);limb(leftShin,[0,0,0],[0,-.38,.015],.095,.07,suit);ball(leftShin,0,-.4,.11,.11,.07,.2,shoe);
+const rightLeg=new THREE.Group();rightLeg.position.set(.16,.91,0);body.add(rightLeg);limb(rightLeg,[0,0,0],[0,-.48,0],.14,.105,suit);const rightShin=new THREE.Group();rightShin.position.set(0,-.48,0);rightLeg.add(rightShin);limb(rightShin,[0,0,0],[0,-.38,.015],.095,.07,suit);ball(rightShin,0,-.4,.11,.11,.07,.2,shoe);
+const flower=makeFlower();rightFore.add(flower);flower.position.set(.02,-.36,.2);flower.rotation.x=-.5;flower.rotation.z=-.3;flower.visible=false;
+let started=false,phase=0,phaseAt=0;const clock=new THREE.Clock();
+document.querySelector('#start').onclick=()=>{if(started)return;started=true;phase=1;phaseAt=clock.elapsedTime;document.querySelector('#start').style.display='none';status.textContent='Sana doğru geliyor…'};
+document.querySelector('#music').onclick=async()=>{const a=document.querySelector('#audio');try{if(a.paused){a.currentTime=0;await a.play()}else a.pause()}catch(e){status.textContent='Müzik dosyası henüz eklenmemiş.'}};
+function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
- if(mixer)mixer.update(dt);
- for(const p of petals.children){p.position.y-=p.userData.v*dt;if(p.position.y<-.2)p.position.y=4.5;p.position.x+=Math.sin(t+p.position.z)*dt*.08}
- halo.rotation.z=Math.sin(t*.3)*.06;
- if(actor&&started){const model=actor.scene;
-   if(phase===1){let k=ease(0,5,t-(window.startAt|| (window.startAt=t)));model.position.z=THREE.MathUtils.lerp(-5.8,-.1,k);model.position.y=0;if(k>=1){phase=2;window.phaseAt=t;walk?.fadeOut(.3);status.textContent='Kokinanı senin için uzatıyor…';}}
-   if(phase===2){let k=ease(0,2.1,t-window.phaseAt);model.position.y=-.48*k;model.rotation.x=-.12*k;
-     const arm=bones['UpperArm_R']||bones['mixamorigRightArm'];const fore=bones['LowerArm_R']||bones['mixamorigRightForeArm'];if(arm)arm.rotation.x=THREE.MathUtils.lerp(arm.rotation.x,-1.15,k);if(fore)fore.rotation.x=THREE.MathUtils.lerp(fore.rotation.x,-.55,k);
-     if(k>.75){flower.visible=true;flower.position.set(.38,.9,.55);flower.rotation.set(.1,0,-.35);phase=3;status.textContent='Bir kokina, güzel dileklerle…';}}
- }
+ for(const p of motes.children){p.position.y-=p.userData.v*dt;if(p.position.y<-.2)p.position.y=4.5;p.position.x+=Math.sin(t+p.position.z)*dt*.06}halo.rotation.z=Math.sin(t*.3)*.06;
+ if(started){if(phase===1){const k=ease((t-phaseAt)/5.2);root.position.z=THREE.MathUtils.lerp(-5.8,-.05,k);const swing=Math.sin(t*7)*.32;leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.55;rightArm.rotation.x=swing*.55;if(k>=1){phase=2;phaseAt=t;status.textContent='Kokinanı senin için uzatıyor…'}}
+ if(phase===2){const k=ease((t-phaseAt)/2.3);body.position.y=-.35*k;body.rotation.x=-.08*k;leftLeg.rotation.x=THREE.MathUtils.lerp(leftLeg.rotation.x,-1.25,k);leftShin.rotation.x=THREE.MathUtils.lerp(leftShin.rotation.x,1.15,k);rightLeg.rotation.x=THREE.MathUtils.lerp(rightLeg.rotation.x,-.18,k);rightShin.rotation.x=THREE.MathUtils.lerp(rightShin.rotation.x,.3,k);rightArm.rotation.x=THREE.MathUtils.lerp(rightArm.rotation.x,-.65,k);rightArm.rotation.z=THREE.MathUtils.lerp(rightArm.rotation.z,-.55,k);rightFore.rotation.x=THREE.MathUtils.lerp(rightFore.rotation.x,-.55,k);if(k>=1){phase=3;phaseAt=t;flower.visible=true;status.textContent='Bir kokina, güzel dileklerle…'}}
+ if(phase===3){const bob=Math.sin(t*2)*.018;flower.position.y=-.36+bob;}}
  renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+status.textContent='Hazır. Sürprizi başlatabilirsin.';
 </script>
 </body></html>
