@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bir Kokina — Sana</title>
+<meta name="theme-color" content="#10070b">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10070b;color:#fff;font-family:Georgia,serif}
+#stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 55%,#56202a 0,#1b0b12 55%,#080609 100%)}
+canvas{display:block;width:100%;height:100%}.veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 35%,#050306bb 100%)}
+header{position:fixed;top:24px;left:0;right:0;text-align:center;pointer-events:none}
+.kicker{font:11px system-ui;letter-spacing:.35em;color:#e7bd91;text-transform:uppercase}
+h1{font-size:clamp(25px,5vw,48px);font-weight:400;margin:10px 12px;color:#ffe4c1;text-shadow:0 0 28px #ffb36b55}
+#status{position:fixed;bottom:28px;left:0;right:0;text-align:center;font:12px system-ui;letter-spacing:.18em;color:#f3d4b2;text-transform:uppercase;padding:0 16px}
+#start{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #f2c98e;background:#2a1019dd;color:#ffe5c3;border-radius:40px;padding:16px 26px;font:14px system-ui;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 40px #e14b5544;z-index:5}
+#music{position:fixed;right:16px;top:16px;border:1px solid #e9c18b88;background:#190b11cc;color:#ffe5c3;border-radius:30px;padding:10px 14px;font:12px system-ui;z-index:6}
+small{display:block;color:#d7b99c;margin-top:8px;font:11px system-ui}
+</style>
+</head>
+<body>
+<div id="stage"></div><div class="veil"></div>
+<header><div class="kicker">Küçük bir sürpriz</div><h1>Sana bir kokina getirdim…</h1></header>
+<button id="start">SÜRPRİZİ BAŞLAT</button><button id="music">♫ Müzik</button>
+<div id="status">Hazırlanıyor…</div>
+<audio id="audio" src="kokina-muzik.mp3" preload="none"></audio>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const stage=document.querySelector('#stage'), status=document.querySelector('#status');
+const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x160910,.045);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(0,2.1,8.8);camera.lookAt(0,1.1,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;stage.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffdfc0,0x21101a,2));
+const key=new THREE.SpotLight(0xffd2a0,100,30,Math.PI/5,.6,1);key.position.set(-3,7,5);scene.add(key);
+const rim=new THREE.PointLight(0xb9344c,35,12);rim.position.set(3,2, -2);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(8,80),new THREE.MeshStandardMaterial({color:0x190b11,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
+const halo=new THREE.Mesh(new THREE.TorusGeometry(1.65,.012,8,120),new THREE.MeshBasicMaterial({color:0xe7b978,transparent:true,opacity:.5}));halo.position.set(0,1.85,-1.3);scene.add(halo);
+const petals=new THREE.Group();scene.add(petals);
+for(let i=0;i<90;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(.018,6,6),new THREE.MeshBasicMaterial({color:i%3?0xe7bd91:0xc72d46}));m.position.set((Math.random()-.5)*8,Math.random()*5-1,(Math.random()-.5)*5-2);m.userData.v=.15+Math.random()*.35;petals.add(m)}
+const loader=new GLTFLoader();let actor=null,mixer=null,walk=null,idle=null,flower=null,started=false,phase=0,clock=new THREE.Clock(),bones={};
+const MODEL='https://models.vinish.dev/people/business-man.glb';
+function makeFlower(){
+ const g=new THREE.Group(), stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.7,8),new THREE.MeshStandardMaterial({color:0x315b37}));stem.rotation.z=-.25;stem.position.y=.32;g.add(stem);
+ for(let i=0;i<5;i++){let leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:0x285d39,roughness:.8}));leaf.scale.set(1.6,.45,.5);leaf.position.set(Math.sin(i*1.25)*.1,.18+i*.09,Math.cos(i*1.25)*.06);leaf.rotation.z=i*.6;g.add(leaf)}
+ for(let i=0;i<8;i++){let b=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),new THREE.MeshStandardMaterial({color:0xb5092c,roughness:.38,metalness:.08}));b.position.set(Math.sin(i*2.4)*.13,.55+(i%3)*.1,Math.cos(i*2.4)*.1);g.add(b)}
+ return g;
+}
+flower=makeFlower();scene.add(flower);flower.visible=false;
+function setClip(name,loop=true){if(!mixer)return;const clip=THREE.AnimationClip.findByName(actor.animations,name);if(!clip)return null;const a=mixer.clipAction(clip);a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);a.clampWhenFinished=!loop;a.fadeIn(.25).play();return a}
+loader.load(MODEL,g=>{
+ actor=g;const model=g.scene;model.scale.setScalar(1);model.position.set(0,0,-5.8);model.rotation.y=Math.PI;scene.add(model);
+ model.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+ mixer=new THREE.AnimationMixer(model);walk=setClip('Walk');status.textContent='Karakter hazır. Sürprizi başlatabilirsin.';
+},undefined,e=>{status.textContent='3D karakter yüklenemedi. İnternet bağlantısını kontrol et.';console.error(e)});
+document.querySelector('#start').onclick=()=>{if(!actor||started)return;started=true;phase=1;document.querySelector('#start').style.display='none';status.textContent='Sana doğru geliyor…';walk?.reset().play()};
+document.querySelector('#music').onclick=async()=>{const a=document.querySelector('#audio');try{if(a.paused){a.currentTime=9;await a.play()}else a.pause()}catch(e){status.textContent='Müzik için kokina-muzik.mp3 dosyasını ekle.'}};
+function ease(a,b,t){t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(mixer)mixer.update(dt);
+ for(const p of petals.children){p.position.y-=p.userData.v*dt;if(p.position.y<-.2)p.position.y=4.5;p.position.x+=Math.sin(t+p.position.z)*dt*.08}
+ halo.rotation.z=Math.sin(t*.3)*.06;
+ if(actor&&started){const model=actor.scene;
+   if(phase===1){let k=ease(0,5,t-(window.startAt|| (window.startAt=t)));model.position.z=THREE.MathUtils.lerp(-5.8,-.1,k);model.position.y=0;if(k>=1){phase=2;window.phaseAt=t;walk?.fadeOut(.3);status.textContent='Kokinanı senin için uzatıyor…';}}
+   if(phase===2){let k=ease(0,2.1,t-window.phaseAt);model.position.y=-.48*k;model.rotation.x=-.12*k;
+     const arm=bones['UpperArm_R']||bones['mixamorigRightArm'];const fore=bones['LowerArm_R']||bones['mixamorigRightForeArm'];if(arm)arm.rotation.x=THREE.MathUtils.lerp(arm.rotation.x,-1.15,k);if(fore)fore.rotation.x=THREE.MathUtils.lerp(fore.rotation.x,-.55,k);
+     if(k>.75){flower.visible=true;flower.position.set(.38,.9,.55);flower.rotation.set(.1,0,-.35);phase=3;status.textContent='Bir kokina, güzel dileklerle…';}}
+ }
+ renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
